@@ -1,0 +1,6 @@
+{
+  "name": "Astha Janch Ghar",
+  "description": "Complete Pathology Lab Management Software for patient registration, diagnostic test reporting, billing, PDF printing, and collection analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

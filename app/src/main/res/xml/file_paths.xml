@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="lab_reports" path="reports/" />
+    <cache-path name="lab_bills" path="bills/" />
+    <files-path name="lab_exports" path="exports/" />
+</paths>

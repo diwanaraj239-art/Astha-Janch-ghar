@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "LabProfile": {
+      "title": "LabProfile",
+      "description": "Pathology lab configuration, signatories, language preference, and disclaimer settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "labName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "regNo": { "type": "string" },
+        "technologistName": { "type": "string" },
+        "technologistQualification": { "type": "string" },
+        "pathologistName": { "type": "string" },
+        "pathologistQualification": { "type": "string" },
+        "disclaimer": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "HI"] },
+        "adminPin": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "labName", "language", "adminPin", "createdAt", "updatedAt"]
+    },
+    "Patient": {
+      "title": "Patient",
+      "description": "Registered pathology lab patient record with demographics and sample tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "regNo": { "type": "string" },
+        "name": { "type": "string" },
+        "ageYears": { "type": "integer" },
+        "ageUnit": { "type": "string", "enum": ["Years", "Months", "Days"] },
+        "dob": { "type": "string" },
+        "gender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "mobile": { "type": "string" },
+        "address": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "registrationDate": { "type": "string" },
+        "sampleCollectionDate": { "type": "string" },
+        "sampleStatus": { "type": "string", "enum": ["PENDING_COLLECTION", "COLLECTED", "PROCESSING", "COMPLETED"] },
+        "clinicalHistory": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "regNo", "name", "ageYears", "ageUnit", "gender", "mobile", "referredBy", "registrationDate", "sampleCollectionDate", "sampleStatus", "createdAt", "updatedAt"]
+    },
+    "TestCatalogItem": {
+      "title": "TestCatalogItem",
+      "description": "Diagnostic test template with rate, sample type, method, report format, and reference parameters.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "nameHi": { "type": "string" },
+        "category": { "type": "string", "enum": ["HEMATOLOGY", "DENGUE", "WIDAL_TYPHOID", "BIOCHEMISTRY", "THYROID", "URINE", "STOOL", "SEROLOGY", "CARDIAC", "INFECTION", "HORMONE", "OTHER"] },
+        "price": { "type": "number" },
+        "sampleType": { "type": "string" },
+        "method": { "type": "string" },
+        "reportFormat": { "type": "string", "enum": ["TABULAR", "CBC_DIFFERENTIAL", "WIDAL_GRID", "SEMEN_PANEL", "DESCRIPTIVE", "QUALITATIVE"] },
+        "parameters": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "code", "name", "category", "price", "sampleType", "method", "reportFormat", "parameters", "active", "createdAt", "updatedAt"]
+    },
+    "LabOrder": {
+      "title": "LabOrder",
+      "description": "Patient test order, sample status, entered clinical values, and pathologist approval record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientRegNo": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientAge": { "type": "integer" },
+        "patientAgeUnit": { "type": "string", "enum": ["Years", "Months", "Days"] },
+        "patientGender": { "type": "string", "enum": ["Male", "Female", "Other"] },
+        "patientMobile": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "testId": { "type": "string" },
+        "testCode": { "type": "string" },
+        "testName": { "type": "string" },
+        "category": { "type": "string" },
+        "reportFormat": { "type": "string", "enum": ["TABULAR", "CBC_DIFFERENTIAL", "WIDAL_GRID", "SEMEN_PANEL", "DESCRIPTIVE", "QUALITATIVE"] },
+        "sampleType": { "type": "string" },
+        "method": { "type": "string" },
+        "sampleCollectionDate": { "type": "string" },
+        "sampleStatus": { "type": "string", "enum": ["PENDING_SAMPLE", "COLLECTED", "IN_TESTING", "REPORT_READY"] },
+        "reportDate": { "type": "string" },
+        "reportStatus": { "type": "string", "enum": ["PENDING", "ENTERED", "APPROVED"] },
+        "results": { "type": "array" },
+        "remarks": { "type": "string" },
+        "enteredBy": { "type": "string" },
+        "approvedBy": { "type": "string" },
+        "approvedAt": { "type": "string" },
+        "billId": { "type": "string" },
+        "price": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "patientId", "patientRegNo", "patientName", "patientAge", "patientAgeUnit", "patientGender", "patientMobile", "referredBy", "testId", "testCode", "testName", "category", "reportFormat", "sampleType", "method", "sampleCollectionDate", "sampleStatus", "reportStatus", "results", "price", "createdAt", "updatedAt"]
+    },
+    "Bill": {
+      "title": "Bill",
+      "description": "Patient billing invoice with line items, discount, payment mode, paid amount, and due balance.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "billNumber": { "type": "string" },
+        "patientId": { "type": "string" },
+        "patientRegNo": { "type": "string" },
+        "patientName": { "type": "string" },
+        "patientMobile": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "billDate": { "type": "string" },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "dueAmount": { "type": "number" },
+        "paymentMode": { "type": "string", "enum": ["CASH", "UPI", "CARD", "MIXED"] },
+        "paymentStatus": { "type": "string", "enum": ["PAID", "PARTIAL", "UNPAID"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "billNumber", "patientId", "patientRegNo", "patientName", "patientMobile", "referredBy", "billDate", "items", "subtotal", "discount", "totalAmount", "paidAmount", "dueAmount", "paymentMode", "paymentStatus", "createdAt", "updatedAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Laboratory operational expenses for monthly Profit & Loss summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["REAGENTS", "SALARY", "RENT_UTILITIES", "EQUIPMENT", "OTHER"] },
+        "amount": { "type": "number" },
+        "expenseDate": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Set via FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "title", "category", "amount", "expenseDate", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/lab_profile/{profileId}": {
+      "schema": { "$ref": "#/entities/LabProfile" },
+      "description": "Lab branding, signatories, PIN, and language settings scoped to authenticated owner."
+    },
+    "/users/{userId}/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/Patient" },
+      "description": "Patient registrations scoped to authenticated lab owner."
+    },
+    "/users/{userId}/test_catalog/{testId}": {
+      "schema": { "$ref": "#/entities/TestCatalogItem" },
+      "description": "Test master templates and rates scoped to authenticated lab owner."
+    },
+    "/users/{userId}/lab_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/LabOrder" },
+      "description": "Diagnostic test orders, results, and approval workflow scoped to authenticated lab owner."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/Bill" },
+      "description": "Billing invoices and payment status scoped to authenticated lab owner."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Lab expenses for Profit & Loss accounting scoped to authenticated lab owner."
+    }
+  }
+}

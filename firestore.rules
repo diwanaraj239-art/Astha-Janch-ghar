@@ -1,0 +1,290 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Security Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidLabProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.labName is string && data.labName.size() >= 1 && data.labName.size() <= 100 &&
+             (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 150)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 300)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 100)) &&
+             (!('regNo' in data) || (data.regNo is string && data.regNo.size() <= 60)) &&
+             (!('technologistName' in data) || (data.technologistName is string && data.technologistName.size() <= 100)) &&
+             (!('technologistQualification' in data) || (data.technologistQualification is string && data.technologistQualification.size() <= 100)) &&
+             (!('pathologistName' in data) || (data.pathologistName is string && data.pathologistName.size() <= 100)) &&
+             (!('pathologistQualification' in data) || (data.pathologistQualification is string && data.pathologistQualification.size() <= 100)) &&
+             (!('disclaimer' in data) || (data.disclaimer is string && data.disclaimer.size() <= 500)) &&
+             data.language in ['EN', 'HI'] &&
+             data.adminPin is string && data.adminPin.size() >= 4 && data.adminPin.size() <= 20;
+    }
+
+    function isValidPatient(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.regNo is string && data.regNo.size() >= 1 && data.regNo.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.ageYears is int && data.ageYears >= 0 && data.ageYears <= 150 &&
+             data.ageUnit in ['Years', 'Months', 'Days'] &&
+             (!('dob' in data) || (data.dob is string && data.dob.size() <= 20)) &&
+             data.gender in ['Male', 'Female', 'Other'] &&
+             data.mobile is string && data.mobile.size() >= 1 && data.mobile.size() <= 20 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             data.referredBy is string && data.referredBy.size() >= 1 && data.referredBy.size() <= 100 &&
+             data.registrationDate is string && data.registrationDate.size() >= 1 && data.registrationDate.size() <= 20 &&
+             data.sampleCollectionDate is string && data.sampleCollectionDate.size() >= 1 && data.sampleCollectionDate.size() <= 30 &&
+             data.sampleStatus in ['PENDING_COLLECTION', 'COLLECTED', 'PROCESSING', 'COMPLETED'] &&
+             (!('clinicalHistory' in data) || (data.clinicalHistory is string && data.clinicalHistory.size() <= 500));
+    }
+
+    function isValidTestCatalogItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.code is string && data.code.size() >= 1 && data.code.size() <= 40 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             (!('nameHi' in data) || (data.nameHi is string && data.nameHi.size() <= 160)) &&
+             data.category in ['HEMATOLOGY', 'DENGUE', 'WIDAL_TYPHOID', 'BIOCHEMISTRY', 'THYROID', 'URINE', 'STOOL', 'SEROLOGY', 'CARDIAC', 'INFECTION', 'HORMONE', 'OTHER'] &&
+             data.price is number && data.price >= 0 && data.price <= 100000 &&
+             data.sampleType is string && data.sampleType.size() >= 1 && data.sampleType.size() <= 80 &&
+             data.method is string && data.method.size() >= 1 && data.method.size() <= 120 &&
+             data.reportFormat in ['TABULAR', 'CBC_DIFFERENTIAL', 'WIDAL_GRID', 'SEMEN_PANEL', 'DESCRIPTIVE', 'QUALITATIVE'] &&
+             data.parameters is list && data.parameters.size() <= 30 && (data.parameters.size() == 0 || data.parameters[0] is map) &&
+             data.active is bool;
+    }
+
+    function isValidLabOrder(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.patientId is string && data.patientId.size() >= 1 && data.patientId.size() <= 128 &&
+             data.patientRegNo is string && data.patientRegNo.size() >= 1 && data.patientRegNo.size() <= 40 &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 100 &&
+             data.patientAge is int && data.patientAge >= 0 && data.patientAge <= 150 &&
+             data.patientAgeUnit in ['Years', 'Months', 'Days'] &&
+             data.patientGender in ['Male', 'Female', 'Other'] &&
+             data.patientMobile is string && data.patientMobile.size() >= 1 && data.patientMobile.size() <= 20 &&
+             data.referredBy is string && data.referredBy.size() >= 1 && data.referredBy.size() <= 100 &&
+             data.testId is string && data.testId.size() >= 1 && data.testId.size() <= 128 &&
+             data.testCode is string && data.testCode.size() >= 1 && data.testCode.size() <= 40 &&
+             data.testName is string && data.testName.size() >= 1 && data.testName.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.reportFormat in ['TABULAR', 'CBC_DIFFERENTIAL', 'WIDAL_GRID', 'SEMEN_PANEL', 'DESCRIPTIVE', 'QUALITATIVE'] &&
+             data.sampleType is string && data.sampleType.size() >= 1 && data.sampleType.size() <= 80 &&
+             data.method is string && data.method.size() >= 1 && data.method.size() <= 120 &&
+             data.sampleCollectionDate is string && data.sampleCollectionDate.size() >= 1 && data.sampleCollectionDate.size() <= 30 &&
+             data.sampleStatus in ['PENDING_SAMPLE', 'COLLECTED', 'IN_TESTING', 'REPORT_READY'] &&
+             (!('reportDate' in data) || (data.reportDate is string && data.reportDate.size() <= 30)) &&
+             data.reportStatus in ['PENDING', 'ENTERED', 'APPROVED'] &&
+             data.results is list && data.results.size() <= 30 && (data.results.size() == 0 || data.results[0] is map) &&
+             (!('remarks' in data) || (data.remarks is string && data.remarks.size() <= 1000)) &&
+             (!('enteredBy' in data) || (data.enteredBy is string && data.enteredBy.size() <= 100)) &&
+             (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 100)) &&
+             (!('approvedAt' in data) || (data.approvedAt is string && data.approvedAt.size() <= 30)) &&
+             (!('billId' in data) || (data.billId is string && data.billId.size() <= 128)) &&
+             data.price is number && data.price >= 0 && data.price <= 100000;
+    }
+
+    function isValidBill(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.billNumber is string && data.billNumber.size() >= 1 && data.billNumber.size() <= 40 &&
+             data.patientId is string && data.patientId.size() >= 1 && data.patientId.size() <= 128 &&
+             data.patientRegNo is string && data.patientRegNo.size() >= 1 && data.patientRegNo.size() <= 40 &&
+             data.patientName is string && data.patientName.size() >= 1 && data.patientName.size() <= 100 &&
+             data.patientMobile is string && data.patientMobile.size() >= 1 && data.patientMobile.size() <= 20 &&
+             data.referredBy is string && data.referredBy.size() >= 1 && data.referredBy.size() <= 100 &&
+             data.billDate is string && data.billDate.size() >= 1 && data.billDate.size() <= 20 &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 && data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000 &&
+             data.discount is number && data.discount >= 0 && data.discount <= 500000 &&
+             data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 500000 &&
+             data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 500000 &&
+             data.dueAmount is number && data.dueAmount >= 0 && data.dueAmount <= 500000 &&
+             data.paymentMode in ['CASH', 'UPI', 'CARD', 'MIXED'] &&
+             data.paymentStatus in ['PAID', 'PARTIAL', 'UNPAID'] &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    function isValidExpense(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category in ['REAGENTS', 'SALARY', 'RENT_UTILITIES', 'EQUIPMENT', 'OTHER'] &&
+             data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+             data.expenseDate is string && data.expenseDate.size() >= 1 && data.expenseDate.size() <= 20 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 300));
+    }
+
+    // 4. User-Scoped Lab Subcollections
+    match /users/{userId} {
+      match /lab_profile/{profileId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidLabProfile(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'labName', 'language', 'adminPin', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'labName', 'tagline', 'address', 'phone', 'email', 'regNo', 'technologistName', 'technologistQualification', 'pathologistName', 'pathologistQualification', 'disclaimer', 'language', 'adminPin', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidLabProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['labName', 'tagline', 'address', 'phone', 'email', 'regNo', 'technologistName', 'technologistQualification', 'pathologistName', 'pathologistQualification', 'disclaimer', 'language', 'adminPin', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /patients/{patientId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(patientId);
+        allow create: if isOwner(userId) &&
+                         isValidId(patientId) &&
+                         isValidPatient(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'regNo', 'name', 'ageYears', 'ageUnit', 'gender', 'mobile', 'referredBy', 'registrationDate', 'sampleCollectionDate', 'sampleStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'regNo', 'name', 'ageYears', 'ageUnit', 'dob', 'gender', 'mobile', 'address', 'referredBy', 'registrationDate', 'sampleCollectionDate', 'sampleStatus', 'clinicalHistory', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(patientId) &&
+                         isValidPatient(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['sampleStatus', 'sampleCollectionDate', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'ageYears', 'ageUnit', 'dob', 'gender', 'mobile', 'address', 'referredBy', 'sampleCollectionDate', 'sampleStatus', 'clinicalHistory', 'updatedAt'])
+                         );
+        allow delete: if isOwner(userId) && isValidId(patientId);
+      }
+
+      match /test_catalog/{testId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(testId);
+        allow create: if isOwner(userId) &&
+                         isValidId(testId) &&
+                         isValidTestCatalogItem(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'code', 'name', 'category', 'price', 'sampleType', 'method', 'reportFormat', 'parameters', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'code', 'name', 'nameHi', 'category', 'price', 'sampleType', 'method', 'reportFormat', 'parameters', 'active', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(testId) &&
+                         isValidTestCatalogItem(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['code', 'name', 'nameHi', 'category', 'price', 'sampleType', 'method', 'reportFormat', 'parameters', 'active', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(testId);
+      }
+
+      match /lab_orders/{orderId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow create: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidLabOrder(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/patients/$(incoming().patientId)) &&
+                         incoming().keys().hasAll(['userId', 'patientId', 'patientRegNo', 'patientName', 'patientAge', 'patientAgeUnit', 'patientGender', 'patientMobile', 'referredBy', 'testId', 'testCode', 'testName', 'category', 'reportFormat', 'sampleType', 'method', 'sampleCollectionDate', 'sampleStatus', 'reportStatus', 'results', 'price', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'patientId', 'patientRegNo', 'patientName', 'patientAge', 'patientAgeUnit', 'patientGender', 'patientMobile', 'referredBy', 'testId', 'testCode', 'testName', 'category', 'reportFormat', 'sampleType', 'method', 'sampleCollectionDate', 'sampleStatus', 'reportDate', 'reportStatus', 'results', 'remarks', 'enteredBy', 'approvedBy', 'approvedAt', 'billId', 'price', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(orderId) &&
+                         isValidLabOrder(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           // Action 1: Update Sample Tracking while not approved
+                           (existing().reportStatus != 'APPROVED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['sampleStatus', 'sampleCollectionDate', 'updatedAt'])) ||
+                           // Action 2: Enter or Save Test Results
+                           (existing().reportStatus != 'APPROVED' &&
+                            incoming().reportStatus in ['PENDING', 'ENTERED'] &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['results', 'remarks', 'enteredBy', 'reportDate', 'reportStatus', 'sampleStatus', 'updatedAt'])) ||
+                           // Action 3: Pathologist Approval (Terminal lock transition)
+                           (existing().reportStatus != 'APPROVED' &&
+                            incoming().reportStatus == 'APPROVED' &&
+                            ('approvedBy' in incoming()) && incoming().approvedBy is string && incoming().approvedBy.size() >= 2 &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['reportStatus', 'approvedBy', 'approvedAt', 'sampleStatus', 'reportDate', 'remarks', 'updatedAt'])) ||
+                           // Action 4: Link Bill ID
+                           (incoming().diff(existing()).affectedKeys().hasOnly(['billId', 'updatedAt'])) ||
+                           // Action 5: Authorized Revision Re-open
+                           (existing().reportStatus == 'APPROVED' &&
+                            incoming().reportStatus == 'ENTERED' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['reportStatus', 'remarks', 'updatedAt']))
+                         );
+        allow delete: if isOwner(userId) && isValidId(orderId);
+      }
+
+      match /bills/{billId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(billId);
+        allow create: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         isValidBill(incoming(), userId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/patients/$(incoming().patientId)) &&
+                         incoming().keys().hasAll(['userId', 'billNumber', 'patientId', 'patientRegNo', 'patientName', 'patientMobile', 'referredBy', 'billDate', 'items', 'subtotal', 'discount', 'totalAmount', 'paidAmount', 'dueAmount', 'paymentMode', 'paymentStatus', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'billNumber', 'patientId', 'patientRegNo', 'patientName', 'patientMobile', 'referredBy', 'billDate', 'items', 'subtotal', 'discount', 'totalAmount', 'paidAmount', 'dueAmount', 'paymentMode', 'paymentStatus', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(billId) &&
+                         isValidBill(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().patientId == existing().patientId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         (
+                           (existing().paymentStatus != 'PAID' &&
+                            incoming().diff(existing()).affectedKeys().hasOnly(['discount', 'totalAmount', 'paidAmount', 'dueAmount', 'paymentMode', 'paymentStatus', 'notes', 'updatedAt']))
+                         );
+        allow delete: if isOwner(userId) && isValidId(billId);
+      }
+
+      match /expenses/{expenseId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow create: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming(), userId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'category', 'amount', 'expenseDate', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'category', 'amount', 'expenseDate', 'notes', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId) &&
+                         isValidId(expenseId) &&
+                         isValidExpense(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'amount', 'expenseDate', 'notes', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+    }
+  }
+}
